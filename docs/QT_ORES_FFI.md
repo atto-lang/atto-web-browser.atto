@@ -67,8 +67,9 @@ BrowserSupervisor source and that callback completion/rejection is handled.
 originate from the backend snapshot. UI IDs are passed as decimal strings
 to avoid JavaScript's 53-bit integer limitation. The backend is responsible
 for **authorizing** every command, not trusting Qt's UI checks. `NEW_TAB`
-has no selected tab identity; `SELECT_TAB`, `CLOSE_TAB`, `NAVIGATE`,
-`BACK`, `FORWARD`, `RELOAD`, `NEXT_TAB` and `PREVIOUS_TAB` require
+has no selected tab identity and may carry an initial URL. `NEXT_TAB` and
+`PREVIOUS_TAB` act on the session, so their tab fields must be zero.
+`SELECT_TAB`, `CLOSE_TAB`, `NAVIGATE`, `BACK`, `FORWARD` and `RELOAD` require
 generation-fenced tab identities. Backend canonicalizes navigation URLs.
 
 `OresBrowserSnapshot` is backend-owned state copied as bounded value data:

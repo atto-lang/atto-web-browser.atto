@@ -54,7 +54,13 @@ static inline int ores_browser_validate_command_v1(
       command->operation < ORES_BROWSER_CMD_NEW_TAB ||
       command->operation > ORES_BROWSER_CMD_PREVIOUS_TAB) return 0;
 
-  if (command->operation == ORES_BROWSER_CMD_NEW_TAB) {
+  /* Session-scoped operations never borrow a tab capability. The other
+   * operations always require an explicit tab ID and generation; the
+   * trusted actor still verifies that capability belongs to this session.
+   */
+  if (command->operation == ORES_BROWSER_CMD_NEW_TAB ||
+      command->operation == ORES_BROWSER_CMD_NEXT_TAB ||
+      command->operation == ORES_BROWSER_CMD_PREVIOUS_TAB) {
     if (command->tab_id != 0u || command->tab_generation != 0u) return 0;
   } else if (command->tab_id == 0u || command->tab_generation == 0u) {
     return 0;
@@ -65,7 +71,14 @@ static inline int ores_browser_validate_command_v1(
     if (command->url[0] == '\0') return 0;
     return ores_browser_chrome_url_v1(command->url, ORES_BROWSER_URL_BYTES);
   }
-  /* All non-navigation commands must not smuggle URL bytes. */
+  if (command->operation == ORES_BROWSER_CMD_NEW_TAB) {
+    /* A new tab may have no initial URL. A URL it does carry must pass the
+     * same check as NAVIGATE, so this path cannot admit text that NAVIGATE
+     * refuses. The browser actor still canonicalizes and authorizes it.
+     */
+    return ores_browser_chrome_url_v1(command->url, ORES_BROWSER_URL_BYTES);
+  }
+  /* Every other command must not smuggle URL bytes. */
   return ores_browser_zero_bytes_v1(command->url, ORES_BROWSER_URL_BYTES);
 }
 

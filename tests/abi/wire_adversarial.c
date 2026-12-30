@@ -87,6 +87,10 @@ int main(void) {
   EXPECT(ores_browser_validate_command_v1(&command), "new-tab");
   memcpy(command.url, "https://a.test/", 16u);
   EXPECT(ores_browser_validate_command_v1(&command), "new-tab-optional-url");
+  memcpy(command.url, "https://a.test/\xe2\x80\xae", 19u);
+  EXPECT(!ores_browser_validate_command_v1(&command), "new-tab-url-bidi-control");
+  memset(command.url, 0, sizeof(command.url));
+  memcpy(command.url, "https://a.test/", 16u);
   command.url[200] = 'X';
   EXPECT(!ores_browser_validate_command_v1(&command), "new-tab-url-nonzero-padding");
   command.url[200] = 0;

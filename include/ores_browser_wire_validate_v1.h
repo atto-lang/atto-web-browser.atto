@@ -20,6 +20,20 @@ static inline int ores_browser_zero_bytes_v1(const void *data, size_t n) {
   return 1;
 }
 
+/* The startup record is part of the public ABI. The trusted backend must
+ * independently validate it before opening a session; the Qt frontend also
+ * checks the record it constructs. A noncanonical private-mode flag must
+ * never silently change which profile or storage partition is selected.
+ */
+static inline int ores_browser_validate_config_v1(
+    const OresBrowserConfig *config) {
+  return config &&
+         config->struct_size == sizeof(*config) &&
+         config->abi_version == ORES_BROWSER_UI_ABI_VERSION &&
+         config->private_session <= 1u &&
+         config->reserved == 0u;
+}
+
 /* Require a terminator, and canonical zero padding after first NUL.
  * UTF-8 correctness and bidirectional control protection are checked
  * separately by the Qt presentation boundary and trusted Oreslang host.
@@ -32,19 +46,6 @@ static inline int ores_browser_wire_string_v1(const char *data, size_t cap) {
   }
   if (end == cap) return 0;
   return ores_browser_zero_bytes_v1(data + end, cap - end);
-}
-
-/* Strict host configuration admission before any actor/session allocation.
- * This checks the wire record only; profile authorization is a separate
- * privileged policy decision in the native Oreslang backend.
- */
-static inline int ores_browser_validate_config_v1(
-    const OresBrowserConfig *config) {
-  return config != NULL &&
-      config->struct_size == sizeof(*config) &&
-      config->abi_version == ORES_BROWSER_UI_ABI_VERSION &&
-      config->private_session <= 1u &&
-      config->reserved == 0u;
 }
 
 static inline int ores_browser_validate_command_v1(
@@ -71,11 +72,11 @@ static inline int ores_browser_validate_command_v1(
     return ores_browser_chrome_url_v1(command->url, ORES_BROWSER_URL_BYTES);
   }
   if (command->operation == ORES_BROWSER_CMD_NEW_TAB) {
-    /* A new tab may have no initial URL or a canonical, bounded URL field.
-     * The browser actor is still responsible for canonicalizing and
-     * authorizing the actual origin before any navigation occurs.
+    /* A new tab may have no initial URL. A URL it does carry must pass the
+     * same check as NAVIGATE, so this path cannot admit text that NAVIGATE
+     * refuses. The browser actor still canonicalizes and authorizes it.
      */
-    return ores_browser_wire_string_v1(command->url, ORES_BROWSER_URL_BYTES);
+    return ores_browser_chrome_url_v1(command->url, ORES_BROWSER_URL_BYTES);
   }
   /* Every other command must not smuggle URL bytes. */
   return ores_browser_zero_bytes_v1(command->url, ORES_BROWSER_URL_BYTES);

@@ -104,10 +104,10 @@ void BackendWorker::start() {
     config.abi_version = ORES_BROWSER_UI_ABI_VERSION;
     // Privileged Oreslang supervisor chooses tenant and profile.
     config.private_session = 0;
-    // Checked only for canonical wire shape; trusted Oreslang remains
-    // authoritative for profile/tenant admission and actor allocation.
+    // The trusted backend must repeat these checks; this is a frontend
+    // fail-closed preflight for the ABI record, not an authorization grant.
     if (!ores_browser_validate_config_v1(&config)) {
-        failClosed(QStringLiteral("Malformed browser session configuration"));
+        failClosed(QStringLiteral("Invalid Oreslang startup configuration"));
         return;
     }
     const int32_t status = open_(&config, &handle_);
